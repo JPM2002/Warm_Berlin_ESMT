@@ -51,7 +51,7 @@ export default function OverviewPage() {
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Heat Intelligence Overview</h1>
+          <h1 className="text-2xl font-bold text-foreground">WarmMeter Overview</h1>
           <p className="text-sm text-muted-foreground mt-1">
             Berlin 2024 residential heating market analysis
             {stats && <span className="ml-2 font-mono text-primary">({stats.totalBuildings.toLocaleString()} buildings)</span>}

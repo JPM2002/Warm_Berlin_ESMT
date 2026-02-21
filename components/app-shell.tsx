@@ -68,7 +68,7 @@ function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => 
           <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary flex-shrink-0">
             <Flame className="w-5 h-5 text-primary-foreground" />
           </div>
-          {!collapsed && <span className="font-semibold text-sm text-sidebar-foreground tracking-tight">BerlinHeat</span>}
+          {!collapsed && <span className="font-semibold text-sm text-sidebar-foreground tracking-tight">WarmMeter</span>}
         </Link>
         <Button
           variant="ghost"

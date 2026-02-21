@@ -14,7 +14,7 @@ function Logo() {
       <div className="flex items-center justify-center w-8 h-8 rounded-md bg-primary">
         <Flame className="w-5 h-5 text-primary-foreground" />
       </div>
-      <span className="font-semibold text-lg text-foreground tracking-tight">BerlinHeat</span>
+      <span className="font-semibold text-lg text-foreground tracking-tight">WarmMeter</span>
     </div>
   )
 }

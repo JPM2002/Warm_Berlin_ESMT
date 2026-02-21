@@ -7,7 +7,7 @@ const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'Berlin Heat Intelligence Platform',
+  title: 'WarmMeter',
   description: 'Turn Berlin residential heating market data into actionable investment targeting, coalition coordination, and contractor marketplace insights.',
   generator: 'v0.app',
   icons: {
