@@ -8,6 +8,7 @@ import { Progress } from "@/components/ui/progress"
 import { TierBadge } from "@/components/tier-badge"
 import { KPICard } from "@/components/kpi-card"
 import { mockData } from "@/lib/mock-data"
+import { useClusters } from "@/hooks/use-data"
 import { useRole } from "@/lib/role-context"
 import {
   Users, Building2, PlusCircle, Mail, Calculator, FileText,
@@ -24,7 +25,8 @@ const STATUS_COLORS: Record<CoalitionStatus, string> = {
 
 function CoalitionCard({ coalition }: { coalition: Coalition }) {
   const { role } = useRole()
-  const cluster = mockData.clusters.find(c => c.cluster_id === coalition.cluster_id)
+  const { data: dbClusters = [] } = useClusters()
+  const cluster = dbClusters.find(c => c.cluster_id === coalition.cluster_id)
   const progressPercent = coalition.target_adoption_percent > 0
     ? Math.min((coalition.current_adoption_percent / coalition.target_adoption_percent) * 100, 100)
     : 0
@@ -175,9 +177,10 @@ function NearbyClusterCard({ cluster }: { cluster: (typeof mockData.clusters)[0]
 
 export default function CoalitionsHub() {
   const { role } = useRole()
+  const { data: allClusters = [] } = useClusters()
   const coalitions = mockData.coalitions
   const myCoalitions = coalitions.slice(0, 5)
-  const nearbyClusters = mockData.clusters
+  const nearbyClusters = allClusters
     .filter(c => c.tier === "Tier-1" || c.tier === "Tier-2")
     .slice(0, 6)
 

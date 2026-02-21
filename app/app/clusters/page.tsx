@@ -8,9 +8,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { TierBadge } from "@/components/tier-badge"
-import { mockData } from "@/lib/mock-data"
+import { useClusters } from "@/hooks/use-data"
 import { formatEur, formatKwh, formatPercent, viabilityScore } from "@/lib/calculations"
-import { Download, Search, ArrowUpDown, Table2, Filter } from "lucide-react"
+import { Download, Search, ArrowUpDown, Table2, Filter, Loader2 } from "lucide-react"
 import type { Tier } from "@/lib/types"
 
 const DEFAULT_WEIGHTS = { w_profit: 0.4, w_adoption: 0.35, w_density: 0.25 }
@@ -18,7 +18,7 @@ const DEFAULT_WEIGHTS = { w_profit: 0.4, w_adoption: 0.35, w_density: 0.25 }
 type SortKey = "cluster_id" | "district" | "tier" | "annual_heating_kwh" | "mean_intensity" | "break_even" | "profit" | "units" | "buildings" | "score"
 
 export default function ClustersPage() {
-  const { clusters } = mockData
+  const { data: clusters = [], isLoading } = useClusters()
   const [search, setSearch] = useState("")
   const [tierFilter, setTierFilter] = useState<string>("all")
   const [sortKey, setSortKey] = useState<SortKey>("score")

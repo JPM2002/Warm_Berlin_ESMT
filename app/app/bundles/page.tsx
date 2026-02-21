@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { KPICard } from "@/components/kpi-card"
 import { ReadinessBadge } from "@/components/tier-badge"
 import { mockData } from "@/lib/mock-data"
+import { useClusters, useContractors, useBuildings } from "@/hooks/use-data"
 import { useRole } from "@/lib/role-context"
 import {
   Package, Building2, Euro, MapPin, Wrench, Users, Send, Download

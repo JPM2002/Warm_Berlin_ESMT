@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { KPICard } from "@/components/kpi-card"
-import { mockData } from "@/lib/mock-data"
+import { useBuildings } from "@/hooks/use-data"
 import {
   Calculator, CheckCircle2, AlertTriangle, ArrowRight,
   Building2, Euro, Clock, FileText
@@ -71,8 +71,18 @@ const FUNDING_PATHS: FundingPath[] = [
 ]
 
 export default function FundingMatcherPage() {
-  const [selectedBuilding, setSelectedBuilding] = useState(mockData.buildings[0])
-  const buildings = mockData.buildings.slice(0, 12)
+  const { data: dbBuildings = [], isLoading } = useBuildings({ limit: 12 })
+  const buildings = dbBuildings
+  const [selectedBuilding, setSelectedBuilding] = useState<typeof buildings[0] | null>(null)
+  const activeBuilding = selectedBuilding || buildings[0]
+
+  if (isLoading || !activeBuilding) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <Calculator className="w-8 h-8 animate-pulse text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -103,7 +113,7 @@ export default function FundingMatcherPage() {
                 key={b.building_id}
                 onClick={() => setSelectedBuilding(b)}
                 className={`w-full text-left p-3 rounded-md border transition-colors ${
-                  selectedBuilding.building_id === b.building_id
+                  activeBuilding.building_id === b.building_id
                     ? "bg-primary/10 border-primary/30"
                     : "bg-card border-border/60 hover:border-border"
                 }`}
@@ -122,7 +132,7 @@ export default function FundingMatcherPage() {
         <div className="lg:col-span-3 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">
-              Funding Paths for {selectedBuilding.address_label}
+              Funding Paths for {activeBuilding.address_label}
             </h2>
             <Badge variant="secondary" className="text-xs">3 programs matched</Badge>
           </div>

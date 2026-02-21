@@ -1,12 +1,13 @@
 "use client"
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { mockData } from "@/lib/mock-data"
-import { FileText, Download, CheckCircle2, Clock, AlertCircle, Building2 } from "lucide-react"
+import { useBuildings } from "@/hooks/use-data"
+import { FileText, Download, CheckCircle2, Clock, AlertCircle, Building2, Loader2 } from "lucide-react"
 import { KPICard } from "@/components/kpi-card"
-import type { LeaseStatus } from "@/lib/types"
+import type { LeaseStatus, Building } from "@/lib/types"
 import Link from "next/link"
 
 const LEASE_STYLES: Record<LeaseStatus, string> = {
@@ -24,6 +25,9 @@ const LEASE_ICONS: Record<LeaseStatus, React.ComponentType<{ className?: string 
 }
 
 export default function GreenLeasePage() {
+  const { data: dbBuildings = [], isLoading } = useBuildings()
+  const buildingMap = new Map(dbBuildings.map(b => [b.building_id, b]))
+
   const projects = mockData.projects
   const leaseGroups = {
     "Signed": projects.filter(p => p.lease_status === "Signed"),
@@ -36,6 +40,14 @@ export default function GreenLeasePage() {
   const totalInReview = leaseGroups["In review"].length
   const signedBudget = [...leaseGroups["Signed"], ...leaseGroups["Signed intent"]]
     .reduce((sum, p) => sum + p.estimated_budget_eur, 0)
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <Loader2 className="w-6 h-6 animate-spin text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -71,7 +83,7 @@ export default function GreenLeasePage() {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 {group.map(p => {
-                  const building = mockData.buildings.find(b => b.building_id === p.building_id)
+                  const building: Building | undefined = buildingMap.get(p.building_id) || mockData.buildings.find(b => b.building_id === p.building_id)
                   return (
                     <Card key={p.project_id} className="bg-card border-border/60 hover:border-primary/30 transition-colors">
                       <CardContent className="pt-4 pb-3 px-4">

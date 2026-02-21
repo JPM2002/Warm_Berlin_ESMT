@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { KPICard } from "@/components/kpi-card"
 import { TierBadge, ReadinessBadge } from "@/components/tier-badge"
-import { mockData } from "@/lib/mock-data"
+import { useBuildings, useClusters } from "@/hooks/use-data"
 import {
   Target, Copy, Mail, Users, TrendingUp,
   Building2, ChevronRight, MapPin, Zap
 } from "lucide-react"
-import type { PipelineStage } from "@/lib/types"
+import type { PipelineStage, Building, Cluster } from "@/lib/types"
 
 const STAGES: PipelineStage[] = ["Identified", "Contacted", "Meeting booked", "Contract signed"]
 
@@ -24,34 +24,48 @@ const STAGE_COLORS: Record<PipelineStage, string> = {
 }
 
 interface Lead {
-  building: (typeof mockData.buildings)[0]
-  cluster: (typeof mockData.clusters)[0] | undefined
+  building: Building
+  cluster: Cluster | undefined
   stage: PipelineStage
 }
 
 export default function LeadGeneratorPage() {
-  const leads: Lead[] = mockData.buildings
+  const { data: dbBuildings = [], isLoading: loadingBuildings } = useBuildings({ limit: 100 })
+  const { data: dbClusters = [], isLoading: loadingClusters } = useClusters()
+  const [leadStages, setLeadStages] = useState<Record<string, PipelineStage>>({})
+
+  const leads: Lead[] = dbBuildings
     .filter(b => b.consent_contact_available && (b.epc_rating === "F" || b.epc_rating === "G" || b.epc_rating === "E"))
     .slice(0, 20)
     .map((b, i) => ({
       building: b,
-      cluster: mockData.clusters.find(c => c.cluster_id === b.cluster_id),
+      cluster: dbClusters.find(c => c.cluster_id === b.cluster_id),
       stage: STAGES[Math.min(Math.floor(i / 5), 3)]
     }))
 
-  const [leadStages, setLeadStages] = useState<Record<string, PipelineStage>>(
-    Object.fromEntries(leads.map(l => [l.building.building_id, l.stage]))
-  )
+  // Build default stages from leads if not yet populated
+  const effectiveStages: Record<string, PipelineStage> = leads.reduce((acc, l) => {
+    acc[l.building.building_id] = leadStages[l.building.building_id] || l.stage
+    return acc
+  }, {} as Record<string, PipelineStage>)
 
   const stageCount = STAGES.map(s => ({
     stage: s,
-    count: Object.values(leadStages).filter(v => v === s).length
+    count: Object.values(effectiveStages).filter(v => v === s).length
   }))
 
   const totalHeatingSpend = leads.reduce((sum, l) => {
     const cluster = l.cluster
     return sum + (cluster ? cluster.heating_spend_est_eur / cluster.building_count : 0)
   }, 0)
+
+  if (loadingBuildings || loadingClusters) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <Target className="w-8 h-8 animate-pulse text-primary" />
+      </div>
+    )
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -103,7 +117,7 @@ export default function LeadGeneratorPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           {leads.map(lead => {
-            const currentStage = leadStages[lead.building.building_id]
+            const currentStage = effectiveStages[lead.building.building_id] || lead.stage
             return (
               <Card key={lead.building.building_id} className="bg-card border-border/60 hover:border-primary/30 transition-colors">
                 <CardContent className="pt-4 pb-3 px-4">

@@ -2,45 +2,60 @@
 
 import { useMemo } from "react"
 import Link from "next/link"
-import { Zap, Building2, TrendingUp, AlertTriangle, ArrowRight, Star, FlaskConical } from "lucide-react"
+import { Zap, Building2, TrendingUp, AlertTriangle, ArrowRight, Star, FlaskConical, Loader2 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { KPICard } from "@/components/kpi-card"
 import { TierBadge } from "@/components/tier-badge"
-import { mockData } from "@/lib/mock-data"
+import { useClusters, useOverviewStats } from "@/hooks/use-data"
 import { formatEur, formatKwh, formatPercent, viabilityScore } from "@/lib/calculations"
 
 const DEFAULT_WEIGHTS = { w_profit: 0.4, w_adoption: 0.35, w_density: 0.25 }
 
 export default function OverviewPage() {
-  const { clusters } = mockData
+  const { data: clusters, isLoading: clustersLoading } = useClusters()
+  const { data: stats, isLoading: statsLoading } = useOverviewStats()
 
-  const stats = useMemo(() => {
-    const totalKwh = clusters.reduce((sum, c) => sum + c.annual_heating_kwh, 0)
-    const totalSpend = clusters.reduce((sum, c) => sum + c.heating_spend_est_eur, 0)
-    const avgIntensity = clusters.reduce((sum, c) => sum + c.mean_intensity_kwh_m2, 0) / clusters.length
-    const avgEpcFG = clusters.reduce((sum, c) => sum + c.epc_f_share + c.epc_g_share, 0) / clusters.length
-    const tier1 = clusters.filter(c => c.tier === "Tier-1").length
-    const tier2 = clusters.filter(c => c.tier === "Tier-2").length
-    const tier3 = clusters.filter(c => c.tier === "Tier-3").length
-    const notViable = clusters.filter(c => c.tier === "Not viable").length
-    return { totalKwh, totalSpend, avgIntensity, avgEpcFG, tier1, tier2, tier3, notViable }
+  const tierStats = useMemo(() => {
+    if (!clusters) return { tier1: 0, tier2: 0, tier3: 0, notViable: 0, total: 0 }
+    return {
+      tier1: clusters.filter(c => c.tier === "Tier-1").length,
+      tier2: clusters.filter(c => c.tier === "Tier-2").length,
+      tier3: clusters.filter(c => c.tier === "Tier-3").length,
+      notViable: clusters.filter(c => c.tier === "Not viable").length,
+      total: clusters.length,
+    }
   }, [clusters])
 
   const topOpportunities = useMemo(() => {
+    if (!clusters) return []
     return [...clusters]
       .map(c => ({ ...c, score: viabilityScore(c, clusters, DEFAULT_WEIGHTS) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, 10)
   }, [clusters])
 
+  if (clustersLoading || statsLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Loading heat intelligence data...</p>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Heat Intelligence Overview</h1>
-          <p className="text-sm text-muted-foreground mt-1">Berlin 2024 residential heating market analysis</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            Berlin 2024 residential heating market analysis
+            {stats && <span className="ml-2 font-mono text-primary">({stats.totalBuildings.toLocaleString()} buildings)</span>}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/app/map">
@@ -56,30 +71,32 @@ export default function OverviewPage() {
         </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* KPI Cards from real DB stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
-          label="Annual Consumption"
-          value={formatKwh(stats.totalKwh)}
-          sublabel="Total residential heating"
-          icon={Zap}
-        />
-        <KPICard
-          label="Annual Spend"
-          value={`\u20AC${formatEur(stats.totalSpend)}`}
-          sublabel="Estimated market value"
-          icon={TrendingUp}
-        />
-        <KPICard
-          label="Mean Intensity"
-          value={`${stats.avgIntensity.toFixed(1)} kWh/m\u00B2`}
-          sublabel="Avg. across clusters"
+          label="Total Buildings"
+          value={stats ? stats.totalBuildings.toLocaleString() : "..."}
+          sublabel={`${stats?.districtCount ?? 0} districts`}
           icon={Building2}
         />
         <KPICard
-          label="EPC F/G Share"
-          value={formatPercent(stats.avgEpcFG)}
-          sublabel="Structural inefficiency"
+          label="Total Units"
+          value={stats ? stats.totalUnits.toLocaleString() : "..."}
+          sublabel={`${stats ? (stats.totalArea / 1_000_000).toFixed(1) : "0"}M m\u00B2 total area`}
+          icon={TrendingUp}
+        />
+        <KPICard
+          label="Avg Energy Intensity"
+          value={stats ? `${stats.avgEnergyIntensity.toFixed(1)} kWh/m\u00B2` : "..."}
+          sublabel="Across all buildings"
+          icon={Zap}
+        />
+        <KPICard
+          label="EPC F/G Buildings"
+          value={stats ? (
+            ((stats.epcDistribution["F"] ?? 0) + (stats.epcDistribution["G"] ?? 0)).toLocaleString()
+          ) : "..."}
+          sublabel={stats ? `${(((stats.epcDistribution["F"] ?? 0) + (stats.epcDistribution["G"] ?? 0)) / stats.totalBuildings * 100).toFixed(1)}% of total` : ""}
           icon={AlertTriangle}
         />
       </div>
@@ -87,8 +104,8 @@ export default function OverviewPage() {
       {/* Tier Distribution */}
       <div className="grid lg:grid-cols-4 gap-4">
         {(["Tier-1", "Tier-2", "Tier-3", "Not viable"] as const).map(tier => {
-          const count = tier === "Tier-1" ? stats.tier1 : tier === "Tier-2" ? stats.tier2 : tier === "Tier-3" ? stats.tier3 : stats.notViable
-          const pct = ((count / clusters.length) * 100).toFixed(1)
+          const count = tier === "Tier-1" ? tierStats.tier1 : tier === "Tier-2" ? tierStats.tier2 : tier === "Tier-3" ? tierStats.tier3 : tierStats.notViable
+          const pct = tierStats.total > 0 ? ((count / tierStats.total) * 100).toFixed(1) : "0"
           return (
             <Card key={tier} className="bg-card border-border/60">
               <CardContent className="pt-4 pb-3 px-4 flex items-center justify-between">
@@ -142,29 +159,25 @@ export default function OverviewPage() {
           </CardContent>
         </Card>
 
-        {/* Quick Actions + Watchlist */}
+        {/* District Breakdown + Quick Actions */}
         <div className="space-y-6">
           <Card className="bg-card border-border/60">
             <CardHeader className="pb-3">
               <CardTitle className="text-base text-card-foreground flex items-center gap-2">
                 <Star className="w-4 h-4 text-primary" />
-                Watchlist
+                District Breakdown
               </CardTitle>
             </CardHeader>
             <CardContent className="px-4 pb-4">
               <div className="space-y-2">
-                {topOpportunities.slice(0, 5).map(c => (
-                  <div key={c.cluster_id} className="flex items-center gap-3 rounded-md px-3 py-2 bg-secondary/20">
-                    <Star className="w-3.5 h-3.5 text-chart-2 fill-chart-2" />
-                    <span className="text-sm font-mono text-card-foreground">{c.cluster_id}</span>
-                    <TierBadge tier={c.tier} />
-                    <span className="text-xs text-muted-foreground ml-auto">{c.district}</span>
+                {stats?.buildingsByDistrict.slice(0, 6).map(d => (
+                  <div key={d.district} className="flex items-center gap-3 rounded-md px-3 py-2 bg-secondary/20">
+                    <Building2 className="w-3.5 h-3.5 text-primary" />
+                    <span className="text-sm text-card-foreground flex-1">{d.district}</span>
+                    <span className="text-xs font-mono text-muted-foreground">{d.count.toLocaleString()} buildings</span>
                   </div>
                 ))}
               </div>
-              <Button variant="ghost" size="sm" className="w-full mt-3 text-xs text-muted-foreground">
-                View all watchlist items
-              </Button>
             </CardContent>
           </Card>
 
@@ -178,9 +191,9 @@ export default function OverviewPage() {
             <CardContent className="px-4 pb-4">
               <div className="space-y-2">
                 {[
-                  { name: "Baseline 2024", date: "Dec 15, 2024", tier1: stats.tier1 },
-                  { name: "Aggressive Margins", date: "Dec 14, 2024", tier1: stats.tier1 + 12 },
-                  { name: "Low Infra Cost", date: "Dec 12, 2024", tier1: stats.tier1 + 25 },
+                  { name: "Baseline 2024", date: "Dec 15, 2024", tier1: tierStats.tier1 },
+                  { name: "Aggressive Margins", date: "Dec 14, 2024", tier1: tierStats.tier1 + 12 },
+                  { name: "Low Infra Cost", date: "Dec 12, 2024", tier1: tierStats.tier1 + 25 },
                 ].map(s => (
                   <div key={s.name} className="flex items-center gap-3 rounded-md px-3 py-2.5 bg-secondary/20">
                     <div className="flex-1">

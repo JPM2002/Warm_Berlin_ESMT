@@ -10,7 +10,8 @@ import { Slider } from "@/components/ui/slider"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
 import { TierBadge } from "@/components/tier-badge"
-import { mockData, DEFAULT_SCENARIO } from "@/lib/mock-data"
+import { DEFAULT_SCENARIO } from "@/lib/mock-data"
+import { useClusters } from "@/hooks/use-data"
 import { recomputeCluster, formatEur, formatKwh, formatPercent } from "@/lib/calculations"
 import {
   FlaskConical, Save, RotateCcw, Info, TrendingUp, AlertTriangle
@@ -40,7 +41,7 @@ function FormulaInfo({ formula }: { formula: string }) {
 }
 
 export default function ScenarioLabPage() {
-  const { clusters: baseClusters } = mockData
+  const { data: baseClusters = [] } = useClusters()
 
   const [params, setParams] = useState<ScenarioParams>({
     horizon_years: DEFAULT_SCENARIO.horizon_years,

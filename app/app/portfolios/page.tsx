@@ -8,14 +8,14 @@ import { Slider } from "@/components/ui/slider"
 import { Checkbox } from "@/components/ui/checkbox"
 import { TierBadge } from "@/components/tier-badge"
 import { KPICard } from "@/components/kpi-card"
-import { mockData } from "@/lib/mock-data"
+import { useClusters } from "@/hooks/use-data"
 import { formatEur, formatKwh, formatPercent } from "@/lib/calculations"
 import {
   Briefcase, Filter, Download, AlertTriangle, Plus, ChevronRight
 } from "lucide-react"
 
 export default function PortfoliosPage() {
-  const { clusters } = mockData
+  const { data: clusters = [] } = useClusters()
   const [corpMinShare, setCorpMinShare] = useState(30)
   const [unitMin, setUnitMin] = useState(50)
   const [maxBreakEven, setMaxBreakEven] = useState(50)

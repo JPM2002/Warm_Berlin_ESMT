@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { KPICard } from "@/components/kpi-card"
 import { ReadinessBadge } from "@/components/tier-badge"
 import { mockData } from "@/lib/mock-data"
+import { useClusters, useContractors } from "@/hooks/use-data"
 import {
   Store, MapPin, Euro, Clock, Filter, Star, ShieldCheck,
   Wrench, AlertTriangle, Building2, ChevronDown, Settings2

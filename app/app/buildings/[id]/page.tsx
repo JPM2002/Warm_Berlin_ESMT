@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ReadinessBadge } from "@/components/tier-badge"
 import { KPICard } from "@/components/kpi-card"
 import { mockData } from "@/lib/mock-data"
+import { useBuilding, useFinancialProfile, useEnergyConsumption, useRetrofitMeasures } from "@/hooks/use-data"
 import { useRole } from "@/lib/role-context"
 import {
   Building2, Thermometer, Leaf, CalendarClock, Shield, FileText,
@@ -266,9 +267,22 @@ function NextStepsWizard() {
 export default function BuildingDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const { role } = useRole()
-  const building = mockData.buildings.find(b => b.building_id === id) || mockData.buildings[0]
-  const cluster = mockData.clusters.find(c => c.cluster_id === building.cluster_id)
-  const projects = mockData.projects.filter(p => p.building_id === building.building_id)
+  const { data: building, isLoading } = useBuilding(id)
+  const { data: financialProfile } = useFinancialProfile(id)
+  const { data: energyData } = useEnergyConsumption(id)
+  const { data: retrofitMeasures } = useRetrofitMeasures()
+  const projects = mockData.projects.filter(p => p.building_id === id)
+
+  if (isLoading || !building) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="flex flex-col items-center gap-3">
+          <Building2 className="w-8 h-8 animate-pulse text-primary" />
+          <p className="text-sm text-muted-foreground">Loading building data...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="p-6 space-y-6">

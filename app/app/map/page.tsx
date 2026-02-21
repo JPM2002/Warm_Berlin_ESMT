@@ -10,13 +10,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { TierBadge } from "@/components/tier-badge"
 import { KPICard } from "@/components/kpi-card"
-import { mockData } from "@/lib/mock-data"
+import { useClusters, useBuildings } from "@/hooks/use-data"
 import { formatEur, formatKwh, formatPercent, viabilityScore } from "@/lib/calculations"
+import { Loader2 } from "lucide-react"
 import {
   Layers, Filter, X, ChevronRight, Download, Building2,
   TrendingUp, Users, FlaskConical, Info
 } from "lucide-react"
-import type { Cluster, Tier } from "@/lib/types"
+import type { Building, Cluster, Tier } from "@/lib/types"
 
 const LAYER_OPTIONS = [
   { value: "tier", label: "Tier Classification" },
@@ -74,7 +75,8 @@ const SORT_OPTIONS = [
 const DEFAULT_WEIGHTS = { w_profit: 0.4, w_adoption: 0.35, w_density: 0.25 }
 
 export default function MapPage() {
-  const { clusters, buildings } = mockData
+  const { data: clusters = [], isLoading: clustersLoading } = useClusters()
+  const { data: buildings = [] } = useBuildings({ limit: 500 })
   const [selectedLayer, setSelectedLayer] = useState("tier")
   const [selectedCluster, setSelectedCluster] = useState<Cluster | null>(null)
   const [sortBy, setSortBy] = useState("score")
@@ -115,6 +117,17 @@ export default function MapPage() {
   const toggleTier = useCallback((tier: Tier) => {
     setTierFilter(prev => prev.includes(tier) ? prev.filter(t => t !== tier) : [...prev, tier])
   }, [])
+
+  if (clustersLoading) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <p className="text-sm text-muted-foreground">Loading heatmap data...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-[calc(100vh-7rem)]">
@@ -310,7 +323,7 @@ function ClusterDetailDrawer({
   onClose
 }: {
   cluster: Cluster
-  buildings: typeof mockData.buildings
+  buildings: Building[]
   allClusters: Cluster[]
   onClose: () => void
 }) {
