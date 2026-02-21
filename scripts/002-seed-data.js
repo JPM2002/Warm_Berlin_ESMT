@@ -1,5 +1,8 @@
 import { neon } from '@neondatabase/serverless';
 import { readFileSync } from 'fs';
+import { join } from 'path';
+
+const dataDir = '/vercel/share/v0-project/scripts/data';
 
 const sql = neon(process.env.DATABASE_URL);
 
@@ -33,7 +36,7 @@ function val(v, type = 'text') {
 
 async function seedBuildings() {
   console.log('Seeding buildings...');
-  const data = parseCSV(readFileSync('user_read_only_context/text_attachments/buildings-lAQCK.csv', 'utf8'));
+  const data = parseCSV(readFileSync(join(dataDir, 'buildings.csv'), 'utf8'));
   console.log(`  Parsed ${data.length} buildings`);
 
   const BATCH = 200;
@@ -71,7 +74,7 @@ async function seedBuildings() {
 
 async function seedFinancialProfiles() {
   console.log('Seeding financial profiles...');
-  const data = parseCSV(readFileSync('user_read_only_context/text_attachments/financial_profiles-9NP52.csv', 'utf8'));
+  const data = parseCSV(readFileSync(join(dataDir, 'financial_profiles.csv'), 'utf8'));
   console.log(`  Parsed ${data.length} profiles`);
 
   const BATCH = 200;
@@ -107,7 +110,7 @@ async function seedFinancialProfiles() {
 
 async function seedContractors() {
   console.log('Seeding contractors...');
-  const data = parseCSV(readFileSync('user_read_only_context/text_attachments/contractors-J065C.csv', 'utf8'));
+  const data = parseCSV(readFileSync(join(dataDir, 'contractors.csv'), 'utf8'));
   console.log(`  Parsed ${data.length} contractors`);
 
   const valuesClauses = [];
@@ -140,7 +143,7 @@ async function seedContractors() {
 
 async function seedRetrofitMeasures() {
   console.log('Seeding retrofit measures...');
-  const data = parseCSV(readFileSync('user_read_only_context/text_attachments/retrofit_measures-STL26.csv', 'utf8'));
+  const data = parseCSV(readFileSync(join(dataDir, 'retrofit_measures.csv'), 'utf8'));
   console.log(`  Parsed ${data.length} measures`);
 
   const valuesClauses = [];
@@ -171,7 +174,7 @@ async function seedRetrofitMeasures() {
 
 async function seedEnergyConsumption() {
   console.log('Seeding energy consumption (large dataset)...');
-  const data = parseCSV(readFileSync('user_read_only_context/text_attachments/energy_consumption-jTPjH.csv', 'utf8'));
+  const data = parseCSV(readFileSync(join(dataDir, 'energy_consumption.csv'), 'utf8'));
   console.log(`  Parsed ${data.length} records`);
 
   const BATCH = 500;
