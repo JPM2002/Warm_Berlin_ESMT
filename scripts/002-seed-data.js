@@ -1,14 +1,16 @@
 import { neon } from '@neondatabase/serverless';
-import { readFileSync } from 'fs';
-import { join } from 'path';
-
-const dataDir = '/vercel/share/v0-project/scripts/data';
 
 const sql = neon(process.env.DATABASE_URL);
 
+async function fetchCSV(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Failed to fetch ${url}: ${res.status}`);
+  return await res.text();
+}
+
 function parseCSV(content) {
   const lines = content.trim().split('\n');
-  const headers = lines[0].split(',');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
   return lines.slice(1).map(line => {
     const values = [];
     let current = '';
@@ -21,22 +23,31 @@ function parseCSV(content) {
     }
     values.push(current.trim());
     const obj = {};
-    headers.forEach((h, i) => { obj[h.trim()] = values[i] ?? ''; });
+    headers.forEach((h, i) => { obj[h] = values[i] ?? ''; });
     return obj;
   });
 }
 
 function val(v, type = 'text') {
   if (v === undefined || v === null || v === '') return null;
-  if (type === 'int') return parseInt(v, 10) || null;
-  if (type === 'float') return parseFloat(v) || null;
-  if (type === 'bool') return v === 'TRUE' || v === 'true' || v === '1';
+  if (type === 'int') { const n = parseInt(v, 10); return isNaN(n) ? null : n; }
+  if (type === 'float') { const n = parseFloat(v); return isNaN(n) ? null : n; }
+  if (type === 'bool') return v === 'TRUE' || v === 'true' || v === '1' || v === 'True';
   return v;
 }
 
+const URLS = {
+  buildings: 'https://blobs.vusercontent.net/blob/buildings-lAQCKCRShz66yMRr7RAYaOkowKkraj.csv',
+  financial: 'https://blobs.vusercontent.net/blob/financial_profiles-9NP526b0o2WuOwJ787uL95RBIIzlRW.csv',
+  contractors: 'https://blobs.vusercontent.net/blob/contractors-J065C0ZAmvLRhwmyDrYmkcw2DxfuLt.csv',
+  retrofit: 'https://blobs.vusercontent.net/blob/retrofit_measures-STL266CPJaCCiFCIE73smVklmHhVCb.csv',
+  energy: 'https://blobs.vusercontent.net/blob/energy_consumption-jTPjHyfmQYicXueqYDIlrRaVElQO8o.csv',
+};
+
 async function seedBuildings() {
-  console.log('Seeding buildings...');
-  const data = parseCSV(readFileSync(join(dataDir, 'buildings.csv'), 'utf8'));
+  console.log('Fetching buildings CSV...');
+  const csv = await fetchCSV(URLS.buildings);
+  const data = parseCSV(csv);
   console.log(`  Parsed ${data.length} buildings`);
 
   const BATCH = 200;
@@ -67,14 +78,15 @@ async function seedBuildings() {
 
     await sql(`INSERT INTO buildings (building_id,district,postal_code,address,latitude,longitude,construction_year,building_type,num_units,total_area_m2,num_floors,roof_type,facade_material,window_type,heating_system,heating_age,insulation_walls,insulation_roof,insulation_basement,ownership_type,epc_rating,epc_date,energy_consumption_kwh_m2,last_renovation_year,listed_building) VALUES ${valuesClauses.join(',')} ON CONFLICT (building_id) DO NOTHING`, params);
 
-    if ((i / BATCH) % 10 === 0) console.log(`  Inserted ${Math.min(i + BATCH, data.length)}/${data.length}`);
+    if ((i / BATCH) % 10 === 0) console.log(`  Buildings: ${Math.min(i + BATCH, data.length)}/${data.length}`);
   }
   console.log('  Buildings done.');
 }
 
 async function seedFinancialProfiles() {
-  console.log('Seeding financial profiles...');
-  const data = parseCSV(readFileSync(join(dataDir, 'financial_profiles.csv'), 'utf8'));
+  console.log('Fetching financial profiles CSV...');
+  const csv = await fetchCSV(URLS.financial);
+  const data = parseCSV(csv);
   console.log(`  Parsed ${data.length} profiles`);
 
   const BATCH = 200;
@@ -109,41 +121,47 @@ async function seedFinancialProfiles() {
 }
 
 async function seedContractors() {
-  console.log('Seeding contractors...');
-  const data = parseCSV(readFileSync(join(dataDir, 'contractors.csv'), 'utf8'));
+  console.log('Fetching contractors CSV...');
+  const csv = await fetchCSV(URLS.contractors);
+  const data = parseCSV(csv);
   console.log(`  Parsed ${data.length} contractors`);
 
-  const valuesClauses = [];
-  const params = [];
-  let paramIdx = 1;
+  const BATCH = 50;
+  for (let i = 0; i < data.length; i += BATCH) {
+    const batch = data.slice(i, i + BATCH);
+    const valuesClauses = [];
+    const params = [];
+    let paramIdx = 1;
 
-  for (const r of data) {
-    const placeholders = [];
-    const vals = [
-      val(r.contractor_id), val(r.company_name), val(r.specialization),
-      val(r.district_served), val(r.years_in_business, 'int'),
-      val(r.num_employees, 'int'), val(r.avg_rating, 'float'),
-      val(r.num_reviews, 'int'), val(r.avg_project_cost_eur, 'float'),
-      val(r.capacity_projects_year, 'int'), val(r.current_backlog_months, 'float'),
-      val(r.kfw_certified, 'bool'), val(r.bafa_certified, 'bool'),
-      val(r.insurance_amount_eur, 'float'), val(r.warranty_years, 'int'),
-      val(r.price_level), val(r.reliability_score, 'float'),
-      val(r.quality_score, 'float'), val(r.communication_score, 'float')
-    ];
-    for (const v of vals) {
-      placeholders.push(`$${paramIdx++}`);
-      params.push(v);
+    for (const r of batch) {
+      const placeholders = [];
+      const vals = [
+        val(r.contractor_id), val(r.company_name), val(r.specialization),
+        val(r.district_served), val(r.years_in_business, 'int'),
+        val(r.num_employees, 'int'), val(r.avg_rating, 'float'),
+        val(r.num_reviews, 'int'), val(r.avg_project_cost_eur, 'float'),
+        val(r.capacity_projects_year, 'int'), val(r.current_backlog_months, 'float'),
+        val(r.kfw_certified, 'bool'), val(r.bafa_certified, 'bool'),
+        val(r.insurance_amount_eur, 'float'), val(r.warranty_years, 'int'),
+        val(r.price_level), val(r.reliability_score, 'float'),
+        val(r.quality_score, 'float'), val(r.communication_score, 'float')
+      ];
+      for (const v of vals) {
+        placeholders.push(`$${paramIdx++}`);
+        params.push(v);
+      }
+      valuesClauses.push(`(${placeholders.join(',')})`);
     }
-    valuesClauses.push(`(${placeholders.join(',')})`);
-  }
 
-  await sql(`INSERT INTO contractors (contractor_id,company_name,specialization,district_served,years_in_business,num_employees,avg_rating,num_reviews,avg_project_cost_eur,capacity_projects_year,current_backlog_months,kfw_certified,bafa_certified,insurance_amount_eur,warranty_years,price_level,reliability_score,quality_score,communication_score) VALUES ${valuesClauses.join(',')} ON CONFLICT (contractor_id) DO NOTHING`, params);
+    await sql(`INSERT INTO contractors (contractor_id,company_name,specialization,district_served,years_in_business,num_employees,avg_rating,num_reviews,avg_project_cost_eur,capacity_projects_year,current_backlog_months,kfw_certified,bafa_certified,insurance_amount_eur,warranty_years,price_level,reliability_score,quality_score,communication_score) VALUES ${valuesClauses.join(',')} ON CONFLICT (contractor_id) DO NOTHING`, params);
+  }
   console.log('  Contractors done.');
 }
 
 async function seedRetrofitMeasures() {
-  console.log('Seeding retrofit measures...');
-  const data = parseCSV(readFileSync(join(dataDir, 'retrofit_measures.csv'), 'utf8'));
+  console.log('Fetching retrofit measures CSV...');
+  const csv = await fetchCSV(URLS.retrofit);
+  const data = parseCSV(csv);
   console.log(`  Parsed ${data.length} measures`);
 
   const valuesClauses = [];
@@ -173,8 +191,9 @@ async function seedRetrofitMeasures() {
 }
 
 async function seedEnergyConsumption() {
-  console.log('Seeding energy consumption (large dataset)...');
-  const data = parseCSV(readFileSync(join(dataDir, 'energy_consumption.csv'), 'utf8'));
+  console.log('Fetching energy consumption CSV (large)...');
+  const csv = await fetchCSV(URLS.energy);
+  const data = parseCSV(csv);
   console.log(`  Parsed ${data.length} records`);
 
   const BATCH = 500;
@@ -202,16 +221,16 @@ async function seedEnergyConsumption() {
 
     await sql(`INSERT INTO energy_consumption (consumption_id,building_id,year,month,heating_kwh,electricity_kwh,total_cost_eur,heating_cost_eur,outdoor_temp_avg_c,heating_degree_days) VALUES ${valuesClauses.join(',')} ON CONFLICT (consumption_id) DO NOTHING`, params);
 
-    if ((i / BATCH) % 20 === 0) console.log(`  Inserted ${Math.min(i + BATCH, data.length)}/${data.length}`);
+    if ((i / BATCH) % 40 === 0) console.log(`  Energy: ${Math.min(i + BATCH, data.length)}/${data.length}`);
   }
   console.log('  Energy consumption done.');
 }
 
 async function main() {
   console.log('Starting seed...');
-  await seedBuildings();
   await seedContractors();
   await seedRetrofitMeasures();
+  await seedBuildings();
   await seedFinancialProfiles();
   await seedEnergyConsumption();
   console.log('All seeding complete!');
