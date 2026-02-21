@@ -12,6 +12,8 @@ import {
   Package, Building2, Euro, MapPin, Wrench, Users, Send, Download
 } from "lucide-react"
 
+import type { Cluster, Contractor, Building } from "@/lib/types"
+
 interface BundleCandidate {
   id: string
   district: string
@@ -23,12 +25,11 @@ interface BundleCandidate {
   scopesMix: string[]
 }
 
-function generateBundles(): BundleCandidate[] {
+function generateBundles(clusters: Cluster[], contractors: Contractor[]): BundleCandidate[] {
   const readyProjects = mockData.projects.filter(
     p => p.readiness_status === "Ready" || p.readiness_status === "Urgent"
   )
 
-  // Group by cluster
   const byCluster: Record<string, typeof mockData.projects> = {}
   for (const p of readyProjects) {
     const building = mockData.buildings.find(b => b.building_id === p.building_id)
@@ -41,7 +42,7 @@ function generateBundles(): BundleCandidate[] {
   return Object.entries(byCluster)
     .filter(([, projects]) => projects.length >= 2)
     .map(([clusterId, projects], i) => {
-      const cluster = mockData.clusters.find(c => c.cluster_id === clusterId)
+      const cluster = clusters.find(c => c.cluster_id === clusterId)
       const buildings = projects.map(p => mockData.buildings.find(b => b.building_id === p.building_id)).filter(Boolean)
       const totalBudget = projects.reduce((sum, p) => sum + p.estimated_budget_eur, 0)
       const scopes = [...new Set(projects.map(p => p.scope))]
@@ -58,8 +59,9 @@ function generateBundles(): BundleCandidate[] {
       }
     })
     .filter(b => {
-      // Filter: aggregate budget exceeds typical contractor min_contract_eur
-      const minContract = Math.min(...mockData.contractors.map(c => c.min_contract_eur))
+      const minContract = contractors.length > 0
+        ? Math.min(...contractors.map(c => c.min_contract_eur))
+        : 10000
       return b.totalBudget >= minContract
     })
     .sort((a, b) => b.totalBudget - a.totalBudget)
@@ -67,7 +69,9 @@ function generateBundles(): BundleCandidate[] {
 
 export default function BundlesPage() {
   const { role } = useRole()
-  const bundles = generateBundles()
+  const { data: dbClusters = [] } = useClusters()
+  const { data: dbContractors = [] } = useContractors()
+  const bundles = generateBundles(dbClusters, dbContractors)
   const totalBudget = bundles.reduce((sum, b) => sum + b.totalBudget, 0)
   const totalProjects = bundles.reduce((sum, b) => sum + b.projects.length, 0)
 
@@ -92,7 +96,7 @@ export default function BundlesPage() {
         <KPICard label="Bundle Candidates" value={bundles.length.toString()} sublabel="Multi-project clusters" icon={Package} />
         <KPICard label="Total Projects" value={totalProjects.toString()} sublabel="Ready/Urgent projects" icon={Wrench} />
         <KPICard label="Aggregate Budget" value={`${(totalBudget / 1000).toFixed(0)}k EUR`} sublabel="Combined" icon={Euro} />
-        <KPICard label="Contractors" value={mockData.contractors.length.toString()} sublabel="Available capacity" icon={Users} />
+        <KPICard label="Contractors" value={dbContractors.length.toString()} sublabel="Available capacity" icon={Users} />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

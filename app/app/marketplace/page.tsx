@@ -39,6 +39,8 @@ export default function MarketplacePage() {
   const [showWeightsEditor, setShowWeightsEditor] = useState(false)
   const [weights, setWeights] = useState<Weights>({ budget: 0.3, proximity: 0.2, urgency: 0.25, readiness: 0.25 })
 
+  const { data: dbClusters = [] } = useClusters()
+  const { data: dbContractors = [] } = useContractors()
   const projects = mockData.projects
   const buildings = mockData.buildings
 
@@ -51,14 +53,14 @@ export default function MarketplacePage() {
       .filter(p => p.building)
       .filter(p => {
         if (districtFilter !== "all") {
-          const cluster = mockData.clusters.find(c => c.cluster_id === p.building!.cluster_id)
+          const cluster = dbClusters.find(c => c.cluster_id === p.building!.cluster_id)
           if (cluster && cluster.district !== districtFilter) return false
         }
         if (p.estimated_budget_eur < budgetMin || p.estimated_budget_eur > budgetMax) return false
         if (scopeFilter !== "all" && p.scope !== scopeFilter) return false
         return true
       })
-  }, [projects, buildings, districtFilter, budgetMin, budgetMax, scopeFilter])
+  }, [projects, buildings, dbClusters, districtFilter, budgetMin, budgetMax, scopeFilter])
 
   const scored = useMemo(() => {
     const budgets = enrichedProjects.map(p => p.estimated_budget_eur)
@@ -82,7 +84,7 @@ export default function MarketplacePage() {
       .sort((a, b) => b.score - a.score)
   }, [enrichedProjects, weights])
 
-  const districts = [...new Set(mockData.clusters.map(c => c.district))].sort()
+  const districts = [...new Set(dbClusters.map(c => c.district))].sort()
   const totalBudget = scored.reduce((sum, p) => sum + p.estimated_budget_eur, 0)
   const urgentCount = scored.filter(p => p.readiness_status === "Urgent" || p.readiness_status === "Ready").length
 

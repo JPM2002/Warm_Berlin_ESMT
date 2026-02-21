@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { ReadinessBadge } from "@/components/tier-badge"
 import { KPICard } from "@/components/kpi-card"
 import { mockData } from "@/lib/mock-data"
+import { useContractors } from "@/hooks/use-data"
 import { useRole } from "@/lib/role-context"
 import {
   Wrench, Euro, Building2, Clock, FileText, Upload,
@@ -25,6 +26,7 @@ const BID_STYLES: Record<BidStatus, string> = {
 export default function ProjectDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const { role } = useRole()
+  const { data: dbContractors = [] } = useContractors()
   const project = mockData.projects.find(p => p.project_id === id) || mockData.projects[0]
   const building = mockData.buildings.find(b => b.building_id === project.building_id)
   const bids = mockData.bids.filter(b => b.project_id === project.project_id)
@@ -157,7 +159,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                 {bids.length > 0 ? (
                   <div className="space-y-2">
                     {bids.map(bid => {
-                      const contractor = mockData.contractors.find(c => c.contractor_id === bid.contractor_id)
+                      const contractor = dbContractors.find(c => c.contractor_id === bid.contractor_id) || mockData.contractors.find(c => c.contractor_id === bid.contractor_id)
                       return (
                         <div key={bid.bid_id} className="flex items-center justify-between p-3 bg-secondary/20 rounded-md">
                           <div>

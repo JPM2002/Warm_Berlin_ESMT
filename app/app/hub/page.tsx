@@ -14,7 +14,7 @@ import {
   Users, Building2, PlusCircle, Mail, Calculator, FileText,
   ShieldCheck, Eye, ArrowRight, MapPin
 } from "lucide-react"
-import type { Coalition, CoalitionStatus } from "@/lib/types"
+import type { Coalition, CoalitionStatus, Cluster } from "@/lib/types"
 
 const STATUS_COLORS: Record<CoalitionStatus, string> = {
   "Forming": "bg-status-cold/15 text-status-cold border-status-cold/30",
@@ -135,7 +135,7 @@ function CoalitionCard({ coalition }: { coalition: Coalition }) {
   )
 }
 
-function NearbyClusterCard({ cluster }: { cluster: (typeof mockData.clusters)[0] }) {
+function NearbyClusterCard({ cluster }: { cluster: Cluster }) {
   return (
     <Card className="bg-card border-border/60">
       <CardContent className="pt-4 pb-3 px-4">
