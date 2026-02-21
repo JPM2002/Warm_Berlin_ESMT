@@ -76,7 +76,7 @@ async function seedBuildings() {
       valuesClauses.push(`(${placeholders.join(',')})`);
     }
 
-    await sql(`INSERT INTO buildings (building_id,district,postal_code,address,latitude,longitude,construction_year,building_type,num_units,total_area_m2,num_floors,roof_type,facade_material,window_type,heating_system,heating_age,insulation_walls,insulation_roof,insulation_basement,ownership_type,epc_rating,epc_date,energy_consumption_kwh_m2,last_renovation_year,listed_building) VALUES ${valuesClauses.join(',')} ON CONFLICT (building_id) DO NOTHING`, params);
+    await sql.query(`INSERT INTO buildings (building_id,district,postal_code,address,latitude,longitude,construction_year,building_type,num_units,total_area_m2,num_floors,roof_type,facade_material,window_type,heating_system,heating_age,insulation_walls,insulation_roof,insulation_basement,ownership_type,epc_rating,epc_date,energy_consumption_kwh_m2,last_renovation_year,listed_building) VALUES ${valuesClauses.join(',')} ON CONFLICT (building_id) DO NOTHING`, params);
 
     if ((i / BATCH) % 10 === 0) console.log(`  Buildings: ${Math.min(i + BATCH, data.length)}/${data.length}`);
   }
@@ -115,7 +115,7 @@ async function seedFinancialProfiles() {
       valuesClauses.push(`(${placeholders.join(',')})`);
     }
 
-    await sql(`INSERT INTO financial_profiles (profile_id,building_id,owner_type,num_properties_owned,annual_rental_income_eur,existing_mortgage_eur,credit_rating,max_loan_capacity_eur,cash_reserves_eur,age_of_owner,avg_tenant_income_eur,avg_rent_eur_m2,rent_control_applies,max_rent_increase_pct,tenant_hardship_risk,vacancy_rate_pct,risk_tolerance) VALUES ${valuesClauses.join(',')} ON CONFLICT (profile_id) DO NOTHING`, params);
+    await sql.query(`INSERT INTO financial_profiles (profile_id,building_id,owner_type,num_properties_owned,annual_rental_income_eur,existing_mortgage_eur,credit_rating,max_loan_capacity_eur,cash_reserves_eur,age_of_owner,avg_tenant_income_eur,avg_rent_eur_m2,rent_control_applies,max_rent_increase_pct,tenant_hardship_risk,vacancy_rate_pct,risk_tolerance) VALUES ${valuesClauses.join(',')} ON CONFLICT (profile_id) DO NOTHING`, params);
   }
   console.log('  Financial profiles done.');
 }
@@ -153,7 +153,7 @@ async function seedContractors() {
       valuesClauses.push(`(${placeholders.join(',')})`);
     }
 
-    await sql(`INSERT INTO contractors (contractor_id,company_name,specialization,district_served,years_in_business,num_employees,avg_rating,num_reviews,avg_project_cost_eur,capacity_projects_year,current_backlog_months,kfw_certified,bafa_certified,insurance_amount_eur,warranty_years,price_level,reliability_score,quality_score,communication_score) VALUES ${valuesClauses.join(',')} ON CONFLICT (contractor_id) DO NOTHING`, params);
+    await sql.query(`INSERT INTO contractors (contractor_id,company_name,specialization,district_served,years_in_business,num_employees,avg_rating,num_reviews,avg_project_cost_eur,capacity_projects_year,current_backlog_months,kfw_certified,bafa_certified,insurance_amount_eur,warranty_years,price_level,reliability_score,quality_score,communication_score) VALUES ${valuesClauses.join(',')} ON CONFLICT (contractor_id) DO NOTHING`, params);
   }
   console.log('  Contractors done.');
 }
@@ -186,7 +186,7 @@ async function seedRetrofitMeasures() {
     valuesClauses.push(`(${placeholders.join(',')})`);
   }
 
-  await sql(`INSERT INTO retrofit_measures (measure_id,measure_name,category,description,typical_cost_eur_m2,labor_percentage,material_cost_eur_m2,expected_savings_pct,lifespan_years,kfw_eligible,bafa_eligible,kfw_subsidy_rate,bafa_subsidy_rate,installation_time_days,disruption_level,prerequisites,co2_reduction_kg_m2) VALUES ${valuesClauses.join(',')} ON CONFLICT (measure_id) DO NOTHING`, params);
+  await sql.query(`INSERT INTO retrofit_measures (measure_id,measure_name,category,description,typical_cost_eur_m2,labor_percentage,material_cost_eur_m2,expected_savings_pct,lifespan_years,kfw_eligible,bafa_eligible,kfw_subsidy_rate,bafa_subsidy_rate,installation_time_days,disruption_level,prerequisites,co2_reduction_kg_m2) VALUES ${valuesClauses.join(',')} ON CONFLICT (measure_id) DO NOTHING`, params);
   console.log('  Retrofit measures done.');
 }
 
@@ -219,7 +219,7 @@ async function seedEnergyConsumption() {
       valuesClauses.push(`(${placeholders.join(',')})`);
     }
 
-    await sql(`INSERT INTO energy_consumption (consumption_id,building_id,year,month,heating_kwh,electricity_kwh,total_cost_eur,heating_cost_eur,outdoor_temp_avg_c,heating_degree_days) VALUES ${valuesClauses.join(',')} ON CONFLICT (consumption_id) DO NOTHING`, params);
+    await sql.query(`INSERT INTO energy_consumption (consumption_id,building_id,year,month,heating_kwh,electricity_kwh,total_cost_eur,heating_cost_eur,outdoor_temp_avg_c,heating_degree_days) VALUES ${valuesClauses.join(',')} ON CONFLICT (consumption_id) DO NOTHING`, params);
 
     if ((i / BATCH) % 40 === 0) console.log(`  Energy: ${Math.min(i + BATCH, data.length)}/${data.length}`);
   }
