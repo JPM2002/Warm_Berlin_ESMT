@@ -152,7 +152,7 @@ export default function MapPage() {
               <SelectTrigger className="w-[220px] h-8 text-xs bg-secondary/40 border-border">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[2000]">
                 {LAYER_OPTIONS.map(opt => (
                   <SelectItem key={opt.value} value={opt.value} className="text-xs">{opt.label}</SelectItem>
                 ))}

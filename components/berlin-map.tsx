@@ -97,8 +97,8 @@ export default function BerlinMap({
       attributionControl: false,
     })
 
-    // Dark tile layer
-    L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
+    // Base tile layer - Voyager (muted colors, still readable for Berlin geography)
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
       maxZoom: 18,
       subdomains: "abcd",
     }).addTo(map)
@@ -185,31 +185,31 @@ export default function BerlinMap({
       />
       <style>{`
         .cluster-tooltip {
-          background: rgba(15, 20, 30, 0.92) !important;
-          border: 1px solid rgba(255,255,255,0.12) !important;
+          background: rgba(15, 23, 42, 0.94) !important;
+          border: 1px solid rgba(100, 116, 139, 0.25) !important;
           border-radius: 6px !important;
           color: #e2e8f0 !important;
           padding: 8px 10px !important;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.4) !important;
+          box-shadow: 0 4px 20px rgba(0,0,0,0.3) !important;
         }
         .cluster-tooltip::before {
-          border-top-color: rgba(15, 20, 30, 0.92) !important;
+          border-top-color: rgba(15, 23, 42, 0.94) !important;
         }
         .leaflet-control-zoom a {
-          background: rgba(15, 20, 30, 0.9) !important;
+          background: rgba(15, 23, 42, 0.88) !important;
           color: #e2e8f0 !important;
-          border-color: rgba(255,255,255,0.1) !important;
+          border-color: rgba(100, 116, 139, 0.2) !important;
         }
         .leaflet-control-zoom a:hover {
-          background: rgba(30, 40, 55, 0.95) !important;
+          background: rgba(30, 41, 59, 0.95) !important;
         }
         .leaflet-control-attribution {
-          background: rgba(15, 20, 30, 0.7) !important;
-          color: rgba(148, 163, 184, 0.7) !important;
+          background: rgba(248, 250, 252, 0.75) !important;
+          color: rgba(71, 85, 105, 0.8) !important;
           font-size: 10px !important;
         }
         .leaflet-control-attribution a {
-          color: rgba(148, 163, 184, 0.8) !important;
+          color: rgba(51, 65, 85, 0.9) !important;
         }
       `}</style>
       <div ref={mapContainerRef} className="absolute inset-0 z-0" />
